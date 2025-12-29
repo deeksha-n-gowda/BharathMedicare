@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Format Tester</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; }
+        .qr-container { display: flex; gap: 20px; align-items: center; margin: 15px 0; }
+        .qr-code { border: 1px solid #ccc; padding: 10px; background: white; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .code-block { background: #f0f0f0; padding: 10px; border-radius: 4px; font-family: monospace; margin: 10px 0; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+    <h1>🧪 QR Code Format Tester for BharathMedicare</h1>
+    
+    <div class="section">
+        <h2>Current QR Code Format</h2>
+        <p>BharathMedicare uses this format: <code>BHARATH|patient_id|full_name|email</code></p>
+        
+        <h3>Test QR Codes:</h3>
+        
+        <div class="qr-container">
+            <div>
+                <strong>Valid Patient QR:</strong>
+                <div class="code-block">BHARATH|PAT-001|John Doe|john@example.com</div>
+                <div id="qr1" class="qr-code"></div>
+            </div>
+        </div>
+        
+        <div class="qr-container">
+            <div>
+                <strong>URL Encoded QR:</strong>
+                <div class="code-block">BHARATH%7CPAT-002%7CJane%20Smith%7Cjane%40example.com</div>
+                <div id="qr2" class="qr-code"></div>
+            </div>
+        </div>
+        
+        <div class="qr-container">
+            <div>
+                <strong>Minimal QR (ID only):</strong>
+                <div class="code-block">BHARATH|PAT-003</div>
+                <div id="qr3" class="qr-code"></div>
+            </div>
+        </div>
+        
+        <div class="qr-container">
+            <div>
+                <strong>Invalid QR:</strong>
+                <div class="code-block">INVALID|DATA|FORMAT</div>
+                <div id="qr4" class="qr-code"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>QR Code Parser Test</h2>
+        <p>Test the same parsing logic used in the hospital portal:</p>
+        
+        <div>
+            <label for="qrInput">Enter QR Code Data:</label><br>
+            <input type="text" id="qrInput" style="width: 100%; padding: 8px; margin: 10px 0;" 
+                   placeholder="Paste QR code data here..." 
+                   value="BHARATH|PAT-001|John Doe|john@example.com">
+        </div>
+        
+        <button onclick="testQRParsing()">Test QR Parsing</button>
+        <button onclick="testURLDecoding()">Test URL Decoding</button>
+        
+        <div id="parseResults" style="margin-top: 20px;"></div>
+    </div>
+    
+    <div class="section">
+        <h2>Generate Custom QR Code</h2>
+        <div>
+            <label for="customPatientId">Patient ID:</label><br>
+            <input type="text" id="customPatientId" value="PAT-123" style="width: 100%; padding: 8px; margin: 5px 0;">
+        </div>
+        <div>
+            <label for="customName">Full Name:</label><br>
+            <input type="text" id="customName" value="Test Patient" style="width: 100%; padding: 8px; margin: 5px 0;">
+        </div>
+        <div>
+            <label for="customEmail">Email:</label><br>
+            <input type="text" id="customEmail" value="test@example.com" style="width: 100%; padding: 8px; margin: 5px 0;">
+        </div>
+        
+        <button onclick="generateCustomQR()">Generate QR Code</button>
+        
+        <div style="margin-top: 20px;">
+            <div id="customQRData" class="code-block"></div>
+            <div id="customQR" class="qr-code"></div>
+        </div>
+    </div>
+
+    <script>
+        // Generate test QR codes on page load
+        window.addEventListener('load', function() {
+            // Valid patient QR
+            QRCode.toCanvas(document.getElementById('qr1'), 'BHARATH|PAT-001|John Doe|john@example.com', {
+                width: 150,
+                margin: 2
+            });
+            
+            // URL encoded QR
+            const encodedData = encodeURIComponent('BHARATH|PAT-002|Jane Smith|jane@example.com');
+            QRCode.toCanvas(document.getElementById('qr2'), encodedData, {
+                width: 150,
+                margin: 2
+            });
+            
+            // Minimal QR
+            QRCode.toCanvas(document.getElementById('qr3'), 'BHARATH|PAT-003', {
+                width: 150,
+                margin: 2
+            });
+            
+            // Invalid QR
+            QRCode.toCanvas(document.getElementById('qr4'), 'INVALID|DATA|FORMAT', {
+                width: 150,
+                margin: 2
+            });
+        });
+        
+        function testQRParsing() {
+            const qrData = document.getElementById('qrInput').value;
+            const results = document.getElementById('parseResults');
+            
+            results.innerHTML = '<h3>Parsing Results:</h3>';
+            
+            try {
+                // Same logic as hospital portal
+                let decodedData = qrData;
+                try {
+                    decodedData = decodeURIComponent(qrData);
+                    results.innerHTML += `<div><strong>URL Decoded:</strong> ${decodedData}</div>`;
+                } catch (e) {
+                    results.innerHTML += `<div><strong>No URL decoding needed</strong></div>`;
+                }
+                
+                const parts = decodedData.split('|');
+                results.innerHTML += `<div><strong>Split Parts:</strong> ${JSON.stringify(parts)}</div>`;
+                
+                if (parts.length >= 4 && parts[0] === 'BHARATH') {
+                    const patientId = parts[1];
+                    const fullName = parts[2];
+                    const email = parts[3];
+                    
+                    results.innerHTML += `<div class="success">✅ Valid QR Code Format</div>`;
+                    results.innerHTML += `<div><strong>Patient ID:</strong> ${patientId}</div>`;
+                    results.innerHTML += `<div><strong>Full Name:</strong> ${fullName}</div>`;
+                    results.innerHTML += `<div><strong>Email:</strong> ${email}</div>`;
+                    
+                } else if (parts.length >= 2 && parts[0] === 'BHARATH') {
+                    const patientId = parts[1];
+                    results.innerHTML += `<div class="success">✅ Partial QR Code (ID only)</div>`;
+                    results.innerHTML += `<div><strong>Patient ID:</strong> ${patientId}</div>`;
+                    
+                } else {
+                    results.innerHTML += `<div class="error">❌ Invalid QR Code Format</div>`;
+                    results.innerHTML += `<div>Expected: BHARATH|patient_id|name|email</div>`;
+                }
+                
+            } catch (error) {
+                results.innerHTML += `<div class="error">❌ Parsing Error: ${error.message}</div>`;
+            }
+        }
+        
+        function testURLDecoding() {
+            const qrData = document.getElementById('qrInput').value;
+            const results = document.getElementById('parseResults');
+            
+            results.innerHTML = '<h3>URL Decoding Test:</h3>';
+            results.innerHTML += `<div><strong>Original:</strong> ${qrData}</div>`;
+            
+            try {
+                const decoded = decodeURIComponent(qrData);
+                results.innerHTML += `<div><strong>Decoded:</strong> ${decoded}</div>`;
+                
+                if (decoded !== qrData) {
+                    results.innerHTML += `<div class="success">✅ URL decoding was needed</div>`;
+                } else {
+                    results.innerHTML += `<div>ℹ️ No URL decoding needed</div>`;
+                }
+            } catch (error) {
+                results.innerHTML += `<div class="error">❌ URL Decoding Error: ${error.message}</div>`;
+            }
+        }
+        
+        function generateCustomQR() {
+            const patientId = document.getElementById('customPatientId').value;
+            const name = document.getElementById('customName').value;
+            const email = document.getElementById('customEmail').value;
+            
+            const qrData = `BHARATH|${patientId}|${name}|${email}`;
+            
+            document.getElementById('customQRData').textContent = qrData;
+            
+            QRCode.toCanvas(document.getElementById('customQR'), qrData, {
+                width: 200,
+                margin: 2
+            });
+        }
+    </script>
+</body>
+</html>

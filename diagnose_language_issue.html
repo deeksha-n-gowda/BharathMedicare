@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Issue Diagnosis</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 1000px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #f0f0f0; border-radius: 8px; margin: 20px 0; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .debug { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .warning { color: orange; font-weight: bold; }
+        .test-elements { margin: 20px 0; }
+        .test-elements > div { margin: 10px 0; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Language Issue Diagnosis for BharathMedicare</h1>
+    
+    <div class="section">
+        <h2>Test Environment</h2>
+        <div class="dashboard-header">
+            <div>
+                <h3 data-i18n="common.welcome">Welcome</h3>
+                <p data-i18n="dashboard.subtitle">Your health records at a glance</p>
+            </div>
+            <div>
+                <button id="themeToggle">🌙 Theme</button>
+                <!-- Language selector will be created here -->
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Translation Test Elements</h2>
+        <div class="test-elements">
+            <div>
+                <strong>Welcome:</strong> <span data-i18n="common.welcome">Welcome</span>
+            </div>
+            <div>
+                <strong>Login:</strong> <span data-i18n="common.login">Login</span>
+            </div>
+            <div>
+                <strong>Dashboard:</strong> <span data-i18n="nav.dashboard">Dashboard</span>
+            </div>
+            <div>
+                <strong>Profile:</strong> <span data-i18n="nav.profile">Profile</span>
+            </div>
+            <div>
+                <strong>Records:</strong> <span data-i18n="dashboard.records">Records</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Diagnostic Information</h2>
+        <div id="diagnosticInfo" class="debug">Loading diagnostic information...</div>
+        <button onclick="runDiagnostics()">🔍 Run Full Diagnostics</button>
+        <button onclick="fixLanguageSelector()">🔧 Fix Language Selector</button>
+        <button onclick="testTranslations()">🧪 Test Translations</button>
+    </div>
+    
+    <div class="section">
+        <h2>Manual Language Test</h2>
+        <p>Test language switching manually:</p>
+        <button onclick="changeLanguage('en')">English</button>
+        <button onclick="changeLanguage('hi')">हिंदी</button>
+        <button onclick="changeLanguage('te')">తెలుగు</button>
+        <button onclick="changeLanguage('kn')">ಕನ್ನಡ</button>
+        <button onclick="changeLanguage('ta')">தமிழ்</button>
+    </div>
+    
+    <div class="section">
+        <h2>Live Translation Test</h2>
+        <div id="liveTranslation" class="debug">
+            Current Language: <span id="currentLang">Loading...</span>
+            Translation Test: <span id="translationTest" data-i18n="common.welcome">Welcome</span>
+        </div>
+    </div>
+
+    <!-- Load scripts in correct order -->
+    <script src="../frontend/js/config.js"></script>
+    <script src="../frontend/js/translations.js"></script>
+    <script src="../frontend/js/i18n.js"></script>
+    <script src="../frontend/js/ui.js"></script>
+
+    <script>
+        let diagnosticLog = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${type.toUpperCase()}: ${message}`;
+            diagnosticLog.push(logEntry);
+            console.log(logEntry);
+            updateDiagnosticDisplay();
+        }
+        
+        function updateDiagnosticDisplay() {
+            const diagnosticDiv = document.getElementById('diagnosticInfo');
+            diagnosticDiv.textContent = diagnosticLog.join('\n');
+        }
+        
+        function runDiagnostics() {
+            diagnosticLog = [];
+            log('Starting comprehensive diagnostics...');
+            
+            // Check script loading
+            log(`APP_CONFIG available: ${typeof APP_CONFIG !== 'undefined'}`);
+            log(`TRANSLATIONS available: ${typeof TRANSLATIONS !== 'undefined'}`);
+            log(`I18n available: ${typeof I18n !== 'undefined'}`);
+            
+            if (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.SUPPORTED_LANGUAGES) {
+                log(`Supported languages: ${APP_CONFIG.SUPPORTED_LANGUAGES.map(l => l.code).join(', ')}`);
+            } else {
+                log('APP_CONFIG.SUPPORTED_LANGUAGES not found', 'error');
+            }
+            
+            if (typeof TRANSLATIONS !== 'undefined') {
+                log(`Available translation languages: ${Object.keys(TRANSLATIONS).join(', ')}`);
+                
+                // Test translation keys
+                const testKeys = ['common.welcome', 'common.login', 'nav.dashboard'];
+                testKeys.forEach(key => {
+                    const enTranslation = TRANSLATIONS.en && getNestedValue(TRANSLATIONS.en, key);
+                    const hiTranslation = TRANSLATIONS.hi && getNestedValue(TRANSLATIONS.hi, key);
+                    log(`Translation "${key}": EN="${enTranslation}", HI="${hiTranslation}"`);
+                });
+            } else {
+                log('TRANSLATIONS object not found', 'error');
+            }
+            
+            if (typeof I18n !== 'undefined') {
+                log(`I18n current locale: ${I18n.currentLocale}`);
+                log(`I18n supported locales: ${I18n.supportedLocales?.join(', ')}`);
+                
+                // Test I18n translation function
+                const testTranslation = I18n.t('common.welcome');
+                log(`I18n.t('common.welcome'): "${testTranslation}"`);
+            } else {
+                log('I18n object not found', 'error');
+            }
+            
+            // Check DOM elements
+            const elementsWithI18n = document.querySelectorAll('[data-i18n]');
+            log(`Elements with data-i18n attribute: ${elementsWithI18n.length}`);
+            
+            // Check language selector
+            const selector = document.getElementById('languageSelector');
+            log(`Language selector exists: ${!!selector}`);
+            if (selector) {
+                log(`Language selector value: ${selector.value}`);
+                log(`Language selector options: ${Array.from(selector.options).map(o => o.value).join(', ')}`);
+            }
+            
+            // Check localStorage
+            const savedLang = localStorage.getItem('bharath_medicare_lang');
+            log(`Saved language in localStorage: ${savedLang}`);
+            
+            log('Diagnostics completed');
+        }
+        
+        function getNestedValue(obj, path) {
+            return path.split('.').reduce((current, key) => current && current[key], obj);
+        }
+        
+        function fixLanguageSelector() {
+            log('Fixing language selector...');
+            
+            // Remove existing selector
+            const existing = document.getElementById('languageSelector');
+            if (existing) {
+                existing.parentElement.remove();
+                log('Removed existing language selector');
+            }
+            
+            // Create new selector
+            const container = document.querySelector('.dashboard-header div:last-child');
+            
+            const selectorDiv = document.createElement('div');
+            selectorDiv.style.cssText = `
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0 12px;
+                background: white;
+                padding: 8px;
+                border-radius: 6px;
+                border: 1px solid #ddd;
+            `;
+            
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-globe';
+            icon.style.color = '#666';
+            
+            const select = document.createElement('select');
+            select.id = 'languageSelector';
+            select.style.cssText = `
+                padding: 4px 8px;
+                border: none;
+                background: transparent;
+                color: #333;
+                font-size: 0.9rem;
+                cursor: pointer;
+                outline: none;
+            `;
+            
+            // Add options
+            const languages = [
+                { code: 'en', name: 'English' },
+                { code: 'hi', name: 'हिंदी' },
+                { code: 'te', name: 'తెలుగు' },
+                { code: 'kn', name: 'ಕನ್ನಡ' },
+                { code: 'ta', name: 'தமிழ்' }
+            ];
+            
+            languages.forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang.code;
+                option.textContent = lang.name;
+                select.appendChild(option);
+            });
+            
+            // Set current language
+            const currentLang = (typeof I18n !== 'undefined' ? I18n.currentLocale : null) || 
+                              localStorage.getItem('bharath_medicare_lang') || 'en';
+            select.value = currentLang;
+            
+            // Add change handler
+            select.addEventListener('change', function(e) {
+                const newLang = e.target.value;
+                log(`Language selector changed to: ${newLang}`);
+                changeLanguage(newLang);
+            });
+            
+            // Assemble and add
+            selectorDiv.appendChild(icon);
+            selectorDiv.appendChild(select);
+            container.appendChild(selectorDiv);
+            
+            log('Language selector created successfully');
+        }
+        
+        function changeLanguage(locale) {
+            log(`Changing language to: ${locale}`);
+            
+            // Update localStorage
+            localStorage.setItem('bharath_medicare_lang', locale);
+            log(`Saved language to localStorage: ${locale}`);
+            
+            // Update document language
+            document.documentElement.lang = locale;
+            log(`Updated document.lang to: ${locale}`);
+            
+            // Update I18n if available
+            if (typeof I18n !== 'undefined' && I18n.setLocale) {
+                I18n.setLocale(locale);
+                log(`Called I18n.setLocale(${locale})`);
+            } else {
+                log('I18n.setLocale not available, applying manual translation', 'warning');
+                applyManualTranslation(locale);
+            }
+            
+            // Update language selector
+            const selector = document.getElementById('languageSelector');
+            if (selector) {
+                selector.value = locale;
+            }
+            
+            // Update live display
+            updateLiveDisplay();
+            
+            // Show notification
+            showNotification(`Language changed to ${getLanguageName(locale)}`);
+        }
+        
+        function applyManualTranslation(locale) {
+            if (typeof TRANSLATIONS === 'undefined' || !TRANSLATIONS[locale]) {
+                log(`No translations available for ${locale}`, 'error');
+                return;
+            }
+            
+            const translations = TRANSLATIONS[locale];
+            log(`Applying manual translations for ${locale}`);
+            
+            // Translate elements with data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                const translation = getNestedValue(translations, key);
+                
+                if (translation) {
+                    element.textContent = translation;
+                    log(`Translated "${key}" to "${translation}"`);
+                } else {
+                    log(`No translation found for "${key}" in ${locale}`, 'warning');
+                }
+            });
+        }
+        
+        function testTranslations() {
+            log('Testing translations...');
+            
+            const testKeys = [
+                'common.welcome',
+                'common.login',
+                'nav.dashboard',
+                'nav.profile'
+            ];
+            
+            const languages = ['en', 'hi', 'te', 'kn', 'ta'];
+            
+            languages.forEach(lang => {
+                log(`\nTesting ${lang} translations:`);
+                testKeys.forEach(key => {
+                    if (typeof I18n !== 'undefined') {
+                        const oldLocale = I18n.currentLocale;
+                        I18n.currentLocale = lang;
+                        const translation = I18n.t(key);
+                        I18n.currentLocale = oldLocale;
+                        log(`  ${key}: "${translation}"`);
+                    } else if (typeof TRANSLATIONS !== 'undefined' && TRANSLATIONS[lang]) {
+                        const translation = getNestedValue(TRANSLATIONS[lang], key);
+                        log(`  ${key}: "${translation}"`);
+                    }
+                });
+            });
+        }
+        
+        function getLanguageName(code) {
+            const names = {
+                'en': 'English',
+                'hi': 'हिंदी (Hindi)',
+                'te': 'తెలుగు (Telugu)',
+                'kn': 'ಕನ್ನಡ (Kannada)',
+                'ta': 'தமிழ் (Tamil)'
+            };
+            return names[code] || code;
+        }
+        
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.textContent = '✅ ' + message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #d4edda;
+                color: #155724;
+                padding: 12px 20px;
+                border-radius: 6px;
+                border: 1px solid #c3e6cb;
+                z-index: 9999;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        function updateLiveDisplay() {
+            const currentLangSpan = document.getElementById('currentLang');
+            const translationTestSpan = document.getElementById('translationTest');
+            
+            if (typeof I18n !== 'undefined') {
+                currentLangSpan.textContent = `${I18n.currentLocale} (${getLanguageName(I18n.currentLocale)})`;
+                translationTestSpan.textContent = I18n.t('common.welcome');
+            } else {
+                const savedLang = localStorage.getItem('bharath_medicare_lang') || 'en';
+                currentLangSpan.textContent = `${savedLang} (${getLanguageName(savedLang)})`;
+                
+                if (typeof TRANSLATIONS !== 'undefined' && TRANSLATIONS[savedLang]) {
+                    const translation = getNestedValue(TRANSLATIONS[savedLang], 'common.welcome');
+                    translationTestSpan.textContent = translation || 'Welcome';
+                }
+            }
+        }
+        
+        // Initialize
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                runDiagnostics();
+                fixLanguageSelector();
+                updateLiveDisplay();
+            }, 1000);
+        });
+        
+        // Listen for I18n events
+        if (typeof I18n !== 'undefined') {
+            window.addEventListener('languageChanged', function(e) {
+                log(`Language changed event received: ${e.detail?.locale}`);
+                updateLiveDisplay();
+            });
+        }
+    </script>
+</body>
+</html>

@@ -628,30 +628,15 @@ class AmbientCDS {
         return html;
     }
     
-    async acceptSuggestion(type, index) {
-        // Record feedback
-        await this.recordFeedback(type, index, 'accepted');
-        
-        // Implement action based on type
-        alert(`Suggestion accepted! This would add the ${type} to the patient record.`);
-        
-        // In production, this would actually add to the EMR
-    }
-    
-    async dismissSuggestion(type, index) {
-        const reason = prompt('Optional: Why are you dismissing this suggestion?');
-        
-        // Record feedback
-        await this.recordFeedback(type, index, 'dismissed', reason);
-        
-        // Remove from UI
-        // Re-render without this suggestion
-    }
+    // Removed duplicate async functions - using the working implementations below
     
     acceptSuggestion(type, index) {
-        console.log(`Accepting ${type} suggestion at index ${index}`);
+        console.log(`=== ACCEPT SUGGESTION DEBUG ===`);
+        console.log(`Type: ${type}, Index: ${index}`);
+        console.log(`This object:`, this);
+        console.log(`Suggestions:`, this.suggestions);
         
-        if (type === 'ddx' && this.suggestions.differential_diagnosis) {
+        if (type === 'ddx' && this.suggestions && this.suggestions.differential_diagnosis) {
             const diagnosis = this.suggestions.differential_diagnosis[index];
             
             // Find the diagnosis input field on the page
@@ -678,6 +663,84 @@ class AmbientCDS {
             
             // Record feedback
             this.recordFeedback(type, index, 'accepted');
+        }
+        
+        else if (type === 'medication' && this.suggestions.medication_recommendations) {
+            const medication = this.suggestions.medication_recommendations[index];
+            
+            // Find the prescription field
+            const prescriptionField = document.querySelector('textarea[name="prescription"], textarea[id="prescription"], textarea[name="medications"], textarea[id="medications"]');
+            
+            if (prescriptionField) {
+                const medText = `${medication.drug} - ${medication.dosage || 'As prescribed'}`;
+                if (prescriptionField.value) {
+                    prescriptionField.value += '\n' + medText;
+                } else {
+                    prescriptionField.value = medText;
+                }
+                
+                prescriptionField.dispatchEvent(new Event('change', { bubbles: true }));
+                this.showNotification('✓ Added to prescription', 'success');
+            } else {
+                this.showNotification('⚠ Prescription field not found', 'warning');
+            }
+            
+            this.recordFeedback(type, index, 'accepted');
+        }
+        
+        else if (type === 'pathway' && this.suggestions.care_pathway) {
+            const pathway = this.suggestions.care_pathway[index];
+            
+            // Find the care plan field
+            const carePlanField = document.querySelector('textarea[name="care-plan"], textarea[id="care-plan"]');
+            
+            if (carePlanField) {
+                const pathwayText = pathway.recommendation;
+                if (carePlanField.value) {
+                    carePlanField.value += '\n• ' + pathwayText;
+                } else {
+                    carePlanField.value = '• ' + pathwayText;
+                }
+                
+                carePlanField.dispatchEvent(new Event('change', { bubbles: true }));
+                this.showNotification('✓ Added to care plan', 'success');
+            } else {
+                this.showNotification('⚠ Care plan field not found', 'warning');
+            }
+            
+            this.recordFeedback(type, index, 'accepted');
+        }
+        
+        else {
+            console.warn(`Unknown suggestion type: ${type}`);
+            this.showNotification('⚠ Unknown suggestion type', 'warning');
+        }
+    }
+    
+    // Simple test function that can be called from console
+    testAddToDiagnosis(diagnosisText = 'Test Diagnosis') {
+        console.log('Testing Add to Diagnosis with:', diagnosisText);
+        
+        const diagnosisField = document.querySelector('input[name="diagnosis"], input[id="diagnosis"], textarea[name="diagnosis"], textarea[id="diagnosis"]');
+        
+        if (diagnosisField) {
+            if (diagnosisField.value) {
+                diagnosisField.value += ', ' + diagnosisText;
+            } else {
+                diagnosisField.value = diagnosisText;
+            }
+            
+            diagnosisField.dispatchEvent(new Event('change', { bubbles: true }));
+            console.log('✅ Test successful - diagnosis added to field');
+            
+            if (this.showNotification) {
+                this.showNotification('✅ Test diagnosis added', 'success');
+            }
+            
+            return true;
+        } else {
+            console.error('❌ Diagnosis field not found');
+            return false;
         }
     }
     

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Add to Diagnosis Button</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        input, textarea { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Add to Diagnosis Button</h1>
+    
+    <div class="test-section">
+        <h2>Test Diagnosis Field</h2>
+        <label for="diagnosis">Diagnosis:</label>
+        <input type="text" id="diagnosis" name="diagnosis" placeholder="Diagnosis will be added here...">
+        
+        <h3>Test Buttons:</h3>
+        <button onclick="testAddDiagnosis('Acute Bronchitis')">Add "Acute Bronchitis"</button>
+        <button onclick="testAddDiagnosis('Hypertension')">Add "Hypertension"</button>
+        <button onclick="clearDiagnosis()">Clear Field</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Prescription Field</h2>
+        <label for="prescription">Prescription:</label>
+        <textarea id="prescription" name="prescription" rows="4" placeholder="Medications will be added here..."></textarea>
+        
+        <h3>Test Buttons:</h3>
+        <button onclick="testAddMedication('Paracetamol 500mg - 1 tablet twice daily')">Add Paracetamol</button>
+        <button onclick="testAddMedication('Amoxicillin 250mg - 1 capsule three times daily')">Add Amoxicillin</button>
+        <button onclick="clearPrescription()">Clear Field</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <div id="test-results"></div>
+    </div>
+
+    <script>
+        // Mock the CDS functionality for testing
+        class MockAmbientCDS {
+            constructor() {
+                this.suggestions = {
+                    differential_diagnosis: [
+                        { diagnosis: 'Acute Bronchitis' },
+                        { diagnosis: 'Hypertension' }
+                    ],
+                    medication_recommendations: [
+                        { drug: 'Paracetamol', dosage: '500mg - 1 tablet twice daily' },
+                        { drug: 'Amoxicillin', dosage: '250mg - 1 capsule three times daily' }
+                    ]
+                };
+            }
+            
+            acceptSuggestion(type, index) {
+                console.log(`Accepting ${type} suggestion at index ${index}`);
+                
+                if (type === 'ddx' && this.suggestions.differential_diagnosis) {
+                    const diagnosis = this.suggestions.differential_diagnosis[index];
+                    
+                    // Find the diagnosis input field on the page
+                    const diagnosisField = document.querySelector('input[name="diagnosis"], input[id="diagnosis"], textarea[name="diagnosis"], textarea[id="diagnosis"]');
+                    
+                    if (diagnosisField) {
+                        // Add the diagnosis to the field
+                        const diagnosisText = diagnosis.diagnosis;
+                        if (diagnosisField.value) {
+                            diagnosisField.value += ', ' + diagnosisText;
+                        } else {
+                            diagnosisField.value = diagnosisText;
+                        }
+                        
+                        // Trigger change event
+                        diagnosisField.dispatchEvent(new Event('change', { bubbles: true }));
+                        
+                        // Show success message
+                        this.showNotification('✓ Added to diagnosis', 'success');
+                    } else {
+                        console.warn('Diagnosis field not found on page');
+                        this.showNotification('⚠ Diagnosis field not found', 'warning');
+                    }
+                }
+                
+                else if (type === 'medication' && this.suggestions.medication_recommendations) {
+                    const medication = this.suggestions.medication_recommendations[index];
+                    
+                    // Find the prescription field
+                    const prescriptionField = document.querySelector('textarea[name="prescription"], textarea[id="prescription"], textarea[name="medications"], textarea[id="medications"]');
+                    
+                    if (prescriptionField) {
+                        const medText = `${medication.drug} - ${medication.dosage || 'As prescribed'}`;
+                        if (prescriptionField.value) {
+                            prescriptionField.value += '\n' + medText;
+                        } else {
+                            prescriptionField.value = medText;
+                        }
+                        
+                        prescriptionField.dispatchEvent(new Event('change', { bubbles: true }));
+                        this.showNotification('✓ Added to prescription', 'success');
+                    } else {
+                        this.showNotification('⚠ Prescription field not found', 'warning');
+                    }
+                }
+            }
+            
+            showNotification(message, type) {
+                const results = document.getElementById('test-results');
+                const div = document.createElement('div');
+                div.className = type;
+                div.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+                results.appendChild(div);
+                
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    if (div.parentNode) {
+                        div.parentNode.removeChild(div);
+                    }
+                }, 3000);
+            }
+        }
+        
+        // Initialize mock CDS
+        const ambientCDS = new MockAmbientCDS();
+        
+        // Test functions
+        function testAddDiagnosis(diagnosisText) {
+            // Find index of diagnosis in mock data
+            const index = ambientCDS.suggestions.differential_diagnosis.findIndex(d => d.diagnosis === diagnosisText);
+            if (index !== -1) {
+                ambientCDS.acceptSuggestion('ddx', index);
+            } else {
+                ambientCDS.showNotification('⚠ Diagnosis not found in mock data', 'error');
+            }
+        }
+        
+        function testAddMedication(medicationText) {
+            // Find index of medication in mock data
+            const index = ambientCDS.suggestions.medication_recommendations.findIndex(m => 
+                medicationText.includes(m.drug));
+            if (index !== -1) {
+                ambientCDS.acceptSuggestion('medication', index);
+            } else {
+                ambientCDS.showNotification('⚠ Medication not found in mock data', 'error');
+            }
+        }
+        
+        function clearDiagnosis() {
+            document.getElementById('diagnosis').value = '';
+            ambientCDS.showNotification('✓ Diagnosis field cleared', 'success');
+        }
+        
+        function clearPrescription() {
+            document.getElementById('prescription').value = '';
+            ambientCDS.showNotification('✓ Prescription field cleared', 'success');
+        }
+        
+        // Test on page load
+        window.addEventListener('load', function() {
+            ambientCDS.showNotification('🧪 Test page loaded successfully', 'success');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Selector Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #f0f0f0; border-radius: 8px; margin: 20px 0; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .debug { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 4px; font-family: monospace; font-size: 12px; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Language Selector Test for BharathMedicare</h1>
+    
+    <div class="section">
+        <h2>Test Environment</h2>
+        <div class="dashboard-header">
+            <div>
+                <h3 data-i18n="common.welcome">Welcome</h3>
+                <p data-i18n="common.description">This is a test page</p>
+            </div>
+            <div>
+                <button id="themeToggle">🌙 Theme</button>
+                <!-- Language selector will be injected here -->
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Translation Test</h2>
+        <p><strong>Welcome:</strong> <span data-i18n="common.welcome">Welcome</span></p>
+        <p><strong>Login:</strong> <span data-i18n="common.login">Login</span></p>
+        <p><strong>Register:</strong> <span data-i18n="common.register">Register</span></p>
+        <p><strong>Dashboard:</strong> <span data-i18n="nav.dashboard">Dashboard</span></p>
+        <p><strong>Profile:</strong> <span data-i18n="nav.profile">Profile</span></p>
+        
+        <button onclick="testTranslation()">Test Translation Function</button>
+        <button onclick="testLanguageChange()">Test Language Change</button>
+    </div>
+    
+    <div class="section">
+        <h2>Debug Information</h2>
+        <div id="debugInfo" class="debug">Loading debug info...</div>
+        
+        <button onclick="updateDebugInfo()">Refresh Debug Info</button>
+        <button onclick="manualLanguageChange()">Manual Language Change</button>
+    </div>
+    
+    <div class="section">
+        <h2>Manual Language Selector</h2>
+        <p>If automatic selector doesn't work, use this:</p>
+        <select id="manualLanguageSelector" onchange="handleManualLanguageChange(this.value)">
+            <option value="en">English</option>
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+        </select>
+    </div>
+
+    <!-- Include required scripts in correct order -->
+    <script src="../frontend/js/config.js"></script>
+    <script src="../frontend/js/translations.js"></script>
+    <script src="../frontend/js/i18n.js"></script>
+    <script src="../frontend/js/ui.js"></script>
+    <script src="../frontend/js/language-selector.js"></script>
+
+    <script>
+        // Test functions
+        function updateDebugInfo() {
+            const debugDiv = document.getElementById('debugInfo');
+            
+            let info = '';
+            info += `Current Locale: ${typeof I18n !== 'undefined' ? I18n.currentLocale : 'I18n not found'}\n`;
+            info += `I18n Available: ${typeof I18n !== 'undefined'}\n`;
+            info += `APP_CONFIG Available: ${typeof APP_CONFIG !== 'undefined'}\n`;
+            info += `TRANSLATIONS Available: ${typeof TRANSLATIONS !== 'undefined'}\n`;
+            info += `Language Selector Exists: ${!!document.getElementById('languageSelector')}\n`;
+            
+            if (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.SUPPORTED_LANGUAGES) {
+                info += `Supported Languages: ${APP_CONFIG.SUPPORTED_LANGUAGES.map(l => l.code).join(', ')}\n`;
+            }
+            
+            if (typeof I18n !== 'undefined' && I18n.translations) {
+                info += `Available Translations: ${Object.keys(I18n.translations).join(', ')}\n`;
+            }
+            
+            debugDiv.textContent = info;
+        }
+        
+        function testTranslation() {
+            if (typeof I18n !== 'undefined') {
+                const welcome = I18n.t('common.welcome');
+                const login = I18n.t('common.login');
+                alert(`Translation Test:\nWelcome: ${welcome}\nLogin: ${login}`);
+            } else {
+                alert('I18n not available');
+            }
+        }
+        
+        function testLanguageChange() {
+            if (typeof I18n !== 'undefined') {
+                const currentLang = I18n.currentLocale;
+                const newLang = currentLang === 'en' ? 'hi' : 'en';
+                I18n.setLocale(newLang);
+                alert(`Language changed from ${currentLang} to ${newLang}`);
+                updateDebugInfo();
+            } else {
+                alert('I18n not available');
+            }
+        }
+        
+        function handleManualLanguageChange(locale) {
+            console.log('Manual language change to:', locale);
+            if (typeof I18n !== 'undefined') {
+                I18n.setLocale(locale);
+                updateDebugInfo();
+            } else {
+                alert('I18n not available');
+            }
+        }
+        
+        function manualLanguageChange() {
+            const languages = ['en', 'hi', 'te', 'kn', 'ta'];
+            const current = typeof I18n !== 'undefined' ? I18n.currentLocale : 'en';
+            const currentIndex = languages.indexOf(current);
+            const nextIndex = (currentIndex + 1) % languages.length;
+            const nextLang = languages[nextIndex];
+            
+            handleManualLanguageChange(nextLang);
+        }
+        
+        // Initialize debug info when page loads
+        window.addEventListener('load', function() {
+            setTimeout(updateDebugInfo, 1000); // Wait for all scripts to load
+        });
+        
+        // Listen for language change events
+        window.addEventListener('languageChanged', function(e) {
+            console.log('Language changed event received:', e.detail);
+            updateDebugInfo();
+        });
+        
+        // Show success message function for testing
+        function showSuccess(message) {
+            const div = document.createElement('div');
+            div.textContent = '✅ ' + message;
+            div.className = 'success';
+            div.style.cssText = 'position: fixed; top: 20px; right: 20px; background: #d4edda; color: #155724; padding: 10px; border-radius: 4px; z-index: 9999;';
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+    </script>
+</body>
+</html>

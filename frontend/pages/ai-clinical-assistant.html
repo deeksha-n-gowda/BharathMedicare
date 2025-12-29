@@ -431,6 +431,8 @@ Cough Syrup - 10ml three times daily"></textarea>
     <script>
         // Initialize Ambient CDS
         const cds = new AmbientCDS();
+        // Make it globally accessible for button clicks
+        window.ambientCDS = cds;
         
         // Check authentication on page load
         if (!requireAuth()) {

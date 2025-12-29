@@ -3,34 +3,78 @@ let html5QrCode;
 function onScanSuccess(decodedText, decodedResult) {
     console.log(`QR Code scanned: ${decodedText}`);
     
-    // Parse QR data: BHARATH|{patient_id}|{full_name}|{email}
-    const parts = decodedText.split('|');
-    
-    if (parts.length >= 4 && parts[0] === 'BHARATH') {
-        const patientId = parts[1];
-        const fullName = parts[2];
-        const email = parts[3];
+    try {
+        // Try to decode URL-encoded QR data first
+        let qrData = decodedText;
+        try {
+            qrData = decodeURIComponent(decodedText);
+            console.log(`Decoded QR data: ${qrData}`);
+        } catch (e) {
+            console.log('QR data not URL encoded, using as-is');
+        }
         
-        updateStatus(`Patient detected: ${fullName}`, 'success');
+        // Parse QR data: BHARATH|{patient_id}|{full_name}|{email}
+        const parts = qrData.split('|');
         
-        // Stop scanning
-        html5QrCode.stop().then(() => {
-            console.log('Scanner stopped');
-        }).catch(err => {
-            console.error('Failed to stop scanner:', err);
-        });
+        if (parts.length >= 4 && parts[0] === 'BHARATH') {
+            const patientId = parts[1];
+            const fullName = parts[2];
+            const email = parts[3];
+            
+            console.log('Valid QR code detected:', { patientId, fullName, email });
+            updateStatus(`Patient detected: ${fullName}`, 'success');
+            
+            // Stop scanning
+            html5QrCode.stop().then(() => {
+                console.log('Scanner stopped');
+            }).catch(err => {
+                console.error('Failed to stop scanner:', err);
+            });
+            
+            // Login patient automatically
+            loginPatient(patientId, email);
+            
+        } else if (parts.length >= 2 && parts[0] === 'BHARATH') {
+            // Handle partial QR data (maybe just patient ID)
+            const patientId = parts[1];
+            console.log('Partial QR code detected, patient ID:', patientId);
+            updateStatus(`Patient ID detected: ${patientId}. Looking up...`, 'success');
+            
+            // Stop scanning
+            html5QrCode.stop().then(() => {
+                console.log('Scanner stopped');
+            }).catch(err => {
+                console.error('Failed to stop scanner:', err);
+            });
+            
+            // Try to login with just patient ID
+            loginPatientById(patientId);
+            
+        } else {
+            console.log('Invalid QR format. Expected: BHARATH|patient_id|name|email');
+            console.log('Received parts:', parts);
+            updateStatus(`Invalid QR code format. Expected BharathMedicare QR code.`, 'error');
+            
+            // Show more helpful error message
+            setTimeout(() => {
+                updateStatus('Please scan a valid BharathMedicare patient QR code', 'waiting');
+            }, 3000);
+        }
         
-        // Login patient automatically
-        loginPatient(patientId, email);
-        
-    } else {
-        updateStatus('Invalid QR code format', 'error');
+    } catch (error) {
+        console.error('QR parsing error:', error);
+        updateStatus('Error parsing QR code', 'error');
     }
 }
 
 function onScanError(errorMessage) {
-    // Ignore frequent scan errors
+    // Ignore frequent scan errors, but log them for debugging
     console.debug(`QR Scan error: ${errorMessage}`);
+    
+    // Only show error for specific issues
+    if (errorMessage.includes('NotFoundError') || errorMessage.includes('camera')) {
+        updateStatus('Camera not found or permission denied', 'error');
+    }
 }
 
 function updateStatus(message, type) {
@@ -98,6 +142,59 @@ async function loginPatient(patientId, email) {
             
         } else {
             const errorMsg = data.error || 'Login failed';
+            console.error('Login failed:', errorMsg);
+            updateStatus(errorMsg, 'error');
+            // Restart scanner after 3 seconds
+            setTimeout(startScanner, 3000);
+        }
+        
+    } catch (error) {
+        console.error('Login error details:', error);
+        updateStatus(`Connection error: ${error.message}. Check console for details.`, 'error');
+        setTimeout(startScanner, 3000);
+    }
+}
+
+async function loginPatientById(patientId) {
+    try {
+        updateStatus('Looking up patient by ID...', 'waiting');
+        
+        console.log('Attempting login with patient ID:', patientId);
+        console.log('API URL:', `${API_BASE_URL}/api/auth/hospital-login`);
+        
+        // Login with just patient ID
+        const response = await fetch(`${API_BASE_URL}/api/auth/hospital-login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                patient_id: patientId
+            })
+        });
+        
+        console.log('Response status:', response.status);
+        
+        const data = await response.json();
+        console.log('Response data:', data);
+        
+        if (response.ok && data.token) {
+            // Store token and user data using proper storage keys
+            setAuthToken(data.token);
+            setUserData(data.user);
+            
+            // Mark this as a hospital access session
+            localStorage.setItem('hospital_access', 'true');
+            
+            updateStatus(`Patient ${data.user.full_name} loaded! Redirecting...`, 'success');
+            
+            // Redirect to hospital patient view
+            setTimeout(() => {
+                window.location.href = 'hospital-patient-view.html';
+            }, 1500);
+            
+        } else {
+            const errorMsg = data.error || 'Patient not found';
             console.error('Login failed:', errorMsg);
             updateStatus(errorMsg, 'error');
             // Restart scanner after 3 seconds

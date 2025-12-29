@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Diagnosis Button Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; }
+        input, textarea { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .debug { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 4px; font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Simple Diagnosis Button Test</h1>
+    
+    <div class="section">
+        <h2>Patient Form</h2>
+        <label for="diagnosis">Diagnosis:</label>
+        <input type="text" id="diagnosis" name="diagnosis" placeholder="Diagnosis will appear here...">
+        
+        <label for="prescription">Prescription:</label>
+        <textarea id="prescription" name="prescription" rows="4" placeholder="Medications will appear here..."></textarea>
+    </div>
+    
+    <div class="section">
+        <h2>Test Buttons</h2>
+        <button onclick="testDirectAdd()">Direct Add Test</button>
+        <button onclick="testAmbientCDS()">Test ambientCDS Object</button>
+        <button onclick="testButtonClick()">Simulate Button Click</button>
+        <button onclick="clearFields()">Clear Fields</button>
+    </div>
+    
+    <div class="section">
+        <h2>Mock CDS Sidebar</h2>
+        <div style="border: 1px solid #ccc; padding: 15px; background: white;">
+            <h3>🤖 AI Suggestions</h3>
+            <div style="margin: 10px 0; padding: 10px; border: 1px solid #eee; border-radius: 4px;">
+                <strong>Acute Bronchitis</strong>
+                <p>Based on symptoms: cough, chest discomfort</p>
+                <button onclick="ambientCDS.acceptSuggestion('ddx', 0)" style="background: #28a745;">
+                    Add to Diagnosis
+                </button>
+                <button onclick="ambientCDS.dismissSuggestion('ddx', 0)" style="background: #6c757d;">
+                    Dismiss
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Debug Output</h2>
+        <div id="debug-output" class="debug">Debug information will appear here...</div>
+    </div>
+
+    <script>
+        // Simple mock CDS class
+        class SimpleCDS {
+            constructor() {
+                this.suggestions = {
+                    differential_diagnosis: [
+                        { diagnosis: 'Acute Bronchitis' },
+                        { diagnosis: 'Pneumonia' },
+                        { diagnosis: 'Asthma Exacerbation' }
+                    ]
+                };
+                this.log('SimpleCDS initialized');
+            }
+            
+            acceptSuggestion(type, index) {
+                this.log(`acceptSuggestion called: type=${type}, index=${index}`);
+                
+                if (type === 'ddx' && this.suggestions && this.suggestions.differential_diagnosis) {
+                    const diagnosis = this.suggestions.differential_diagnosis[index];
+                    this.log(`Found diagnosis: ${diagnosis.diagnosis}`);
+                    
+                    const diagnosisField = document.querySelector('input[name="diagnosis"], input[id="diagnosis"]');
+                    this.log(`Diagnosis field found: ${!!diagnosisField}`);
+                    
+                    if (diagnosisField) {
+                        const diagnosisText = diagnosis.diagnosis;
+                        if (diagnosisField.value) {
+                            diagnosisField.value += ', ' + diagnosisText;
+                        } else {
+                            diagnosisField.value = diagnosisText;
+                        }
+                        
+                        diagnosisField.dispatchEvent(new Event('change', { bubbles: true }));
+                        this.log(`✅ Successfully added "${diagnosisText}" to diagnosis field`);
+                        return true;
+                    } else {
+                        this.log('❌ Diagnosis field not found');
+                        return false;
+                    }
+                } else {
+                    this.log(`❌ Invalid type or no suggestions: type=${type}, suggestions=${!!this.suggestions}`);
+                    return false;
+                }
+            }
+            
+            dismissSuggestion(type, index) {
+                this.log(`dismissSuggestion called: type=${type}, index=${index}`);
+            }
+            
+            log(message) {
+                const debugOutput = document.getElementById('debug-output');
+                const timestamp = new Date().toLocaleTimeString();
+                debugOutput.innerHTML += `[${timestamp}] ${message}<br>`;
+                debugOutput.scrollTop = debugOutput.scrollHeight;
+                console.log(message);
+            }
+        }
+        
+        // Initialize CDS
+        const ambientCDS = new SimpleCDS();
+        window.ambientCDS = ambientCDS;
+        
+        // Test functions
+        function testDirectAdd() {
+            const diagnosisField = document.getElementById('diagnosis');
+            const testDiagnosis = 'Direct Test Diagnosis';
+            
+            if (diagnosisField.value) {
+                diagnosisField.value += ', ' + testDiagnosis;
+            } else {
+                diagnosisField.value = testDiagnosis;
+            }
+            
+            ambientCDS.log('✅ Direct add test completed');
+        }
+        
+        function testAmbientCDS() {
+            ambientCDS.log('Testing ambientCDS object...');
+            ambientCDS.log(`ambientCDS exists: ${!!window.ambientCDS}`);
+            ambientCDS.log(`acceptSuggestion exists: ${!!window.ambientCDS.acceptSuggestion}`);
+            
+            const result = ambientCDS.acceptSuggestion('ddx', 0);
+            ambientCDS.log(`acceptSuggestion result: ${result}`);
+        }
+        
+        function testButtonClick() {
+            ambientCDS.log('Simulating button click...');
+            
+            // Find the button and click it
+            const button = document.querySelector('button[onclick*="acceptSuggestion"]');
+            if (button) {
+                ambientCDS.log('Button found, clicking...');
+                button.click();
+            } else {
+                ambientCDS.log('❌ Button not found');
+            }
+        }
+        
+        function clearFields() {
+            document.getElementById('diagnosis').value = '';
+            document.getElementById('prescription').value = '';
+            document.getElementById('debug-output').innerHTML = '';
+            ambientCDS.log('Fields cleared');
+        }
+        
+        // Initialize
+        window.addEventListener('load', function() {
+            ambientCDS.log('🧪 Test page loaded successfully');
+            ambientCDS.log('Ready to test Add to Diagnosis functionality');
+        });
+    </script>
+</body>
+</html>
