@@ -429,10 +429,19 @@ Cough Syrup - 10ml three times daily"></textarea>
     
     <script src="../js/cds-ambient.js"></script>
     <script>
-        // Initialize Ambient CDS
-        const cds = new AmbientCDS();
-        // Make it globally accessible for button clicks
-        window.ambientCDS = cds;
+        // CDS will auto-initialize for ai-clinical-assistant pages
+        // Ensure global access for any manual calls
+        document.addEventListener('DOMContentLoaded', () => {
+            // Wait for auto-initialization
+            setTimeout(() => {
+                if (window.ambientCDS) {
+                    console.log('✅ CDS auto-initialized and ready');
+                } else {
+                    console.warn('⚠️ CDS not auto-initialized, creating manually');
+                    window.ambientCDS = new AmbientCDS();
+                }
+            }, 100);
+        });
         
         // Check authentication on page load
         if (!requireAuth()) {

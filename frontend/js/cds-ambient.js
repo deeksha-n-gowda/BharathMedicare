@@ -36,7 +36,7 @@ class AmbientCDS {
                     <span class="cds-icon">🤖</span>
                     <span>AI Clinical Assistant</span>
                 </div>
-                <button class="cds-toggle" onclick="ambientCDS.toggleSidebar()">
+                <button class="cds-toggle" data-action="toggle">
                     <span>−</span>
                 </button>
             </div>
@@ -341,6 +341,34 @@ class AmbientCDS {
         document.addEventListener('input', (e) => {
             this.handleInputChange(e.target);
         });
+        
+        // Handle CDS button clicks using event delegation
+        document.addEventListener('click', (e) => {
+            // Check if clicked element or its parent is a CDS button
+            const button = e.target.closest('.cds-action-btn, .cds-toggle');
+            
+            if (button) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (button.classList.contains('cds-action-btn')) {
+                    const action = button.getAttribute('data-action');
+                    const type = button.getAttribute('data-type');
+                    const index = parseInt(button.getAttribute('data-index'));
+                    
+                    console.log(`CDS Button clicked: action=${action}, type=${type}, index=${index}`);
+                    
+                    if (action === 'accept') {
+                        this.acceptSuggestion(type, index);
+                    } else if (action === 'dismiss') {
+                        this.dismissSuggestion(type, index);
+                    }
+                } else if (button.classList.contains('cds-toggle')) {
+                    console.log('CDS Toggle clicked');
+                    this.toggleSidebar();
+                }
+            }
+        });
     }
     
     toggleSidebar() {
@@ -522,10 +550,10 @@ class AmbientCDS {
             
             html += `
                     <div class="cds-actions">
-                        <button class="cds-action-btn primary" onclick="ambientCDS.acceptSuggestion('ddx', ${index})">
+                        <button class="cds-action-btn primary" data-action="accept" data-type="ddx" data-index="${index}">
                             Add to Diagnosis
                         </button>
-                        <button class="cds-action-btn" onclick="ambientCDS.dismissSuggestion('ddx', ${index})">
+                        <button class="cds-action-btn" data-action="dismiss" data-type="ddx" data-index="${index}">
                             Dismiss
                         </button>
                     </div>`;
@@ -569,11 +597,11 @@ class AmbientCDS {
                     ${med.benefits ? `<div class="cds-evidence"><strong>Benefits:</strong> ${med.benefits.join(', ')}</div>` : ''}
                     <div class="cds-evidence"><strong>Monitoring:</strong> ${med.monitoring.join(', ')}</div>
                     <div class="cds-actions">
-                        <button class="cds-action-btn primary" onclick="ambientCDS.acceptSuggestion('medication', ${index})" 
+                        <button class="cds-action-btn primary" data-action="accept" data-type="medication" data-index="${index}" 
                                 ${!med.safety_check?.safe_to_prescribe ? 'disabled' : ''}>
                             Add to Prescription
                         </button>
-                        <button class="cds-action-btn" onclick="ambientCDS.dismissSuggestion('medication', ${index})">
+                        <button class="cds-action-btn" data-action="dismiss" data-type="medication" data-index="${index}">
                             Dismiss
                         </button>
                     </div>
@@ -598,7 +626,7 @@ class AmbientCDS {
                     <div class="cds-evidence">${item.rationale}</div>
                     ${item.frequency ? `<div class="cds-evidence"><strong>Frequency:</strong> ${item.frequency}</div>` : ''}
                     <div class="cds-actions">
-                        <button class="cds-action-btn primary" onclick="ambientCDS.acceptSuggestion('pathway', ${index})">
+                        <button class="cds-action-btn primary" data-action="accept" data-type="pathway" data-index="${index}">
                             Add to Plan
                         </button>
                     </div>
@@ -636,8 +664,20 @@ class AmbientCDS {
         console.log(`This object:`, this);
         console.log(`Suggestions:`, this.suggestions);
         
+        if (!this.suggestions) {
+            console.error('No suggestions available');
+            this.showNotification('⚠ No suggestions available', 'warning');
+            return;
+        }
+        
         if (type === 'ddx' && this.suggestions && this.suggestions.differential_diagnosis) {
             const diagnosis = this.suggestions.differential_diagnosis[index];
+            
+            if (!diagnosis) {
+                console.error(`No diagnosis found at index ${index}`);
+                this.showNotification('⚠ Diagnosis not found', 'warning');
+                return;
+            }
             
             // Find the diagnosis input field on the page
             const diagnosisField = document.querySelector('input[name="diagnosis"], input[id="diagnosis"], textarea[name="diagnosis"], textarea[id="diagnosis"]');
@@ -653,9 +693,11 @@ class AmbientCDS {
                 
                 // Trigger change event
                 diagnosisField.dispatchEvent(new Event('change', { bubbles: true }));
+                diagnosisField.dispatchEvent(new Event('input', { bubbles: true }));
                 
                 // Show success message
                 this.showNotification('✓ Added to diagnosis', 'success');
+                console.log('✅ Successfully added diagnosis:', diagnosisText);
             } else {
                 console.warn('Diagnosis field not found on page');
                 this.showNotification('⚠ Diagnosis field not found', 'warning');
@@ -667,6 +709,12 @@ class AmbientCDS {
         
         else if (type === 'medication' && this.suggestions.medication_recommendations) {
             const medication = this.suggestions.medication_recommendations[index];
+            
+            if (!medication) {
+                console.error(`No medication found at index ${index}`);
+                this.showNotification('⚠ Medication not found', 'warning');
+                return;
+            }
             
             // Find the prescription field
             const prescriptionField = document.querySelector('textarea[name="prescription"], textarea[id="prescription"], textarea[name="medications"], textarea[id="medications"]');
@@ -680,7 +728,9 @@ class AmbientCDS {
                 }
                 
                 prescriptionField.dispatchEvent(new Event('change', { bubbles: true }));
+                prescriptionField.dispatchEvent(new Event('input', { bubbles: true }));
                 this.showNotification('✓ Added to prescription', 'success');
+                console.log('✅ Successfully added medication:', medText);
             } else {
                 this.showNotification('⚠ Prescription field not found', 'warning');
             }
@@ -690,6 +740,12 @@ class AmbientCDS {
         
         else if (type === 'pathway' && this.suggestions.care_pathway) {
             const pathway = this.suggestions.care_pathway[index];
+            
+            if (!pathway) {
+                console.error(`No pathway found at index ${index}`);
+                this.showNotification('⚠ Care pathway not found', 'warning');
+                return;
+            }
             
             // Find the care plan field
             const carePlanField = document.querySelector('textarea[name="care-plan"], textarea[id="care-plan"]');
@@ -703,7 +759,9 @@ class AmbientCDS {
                 }
                 
                 carePlanField.dispatchEvent(new Event('change', { bubbles: true }));
+                carePlanField.dispatchEvent(new Event('input', { bubbles: true }));
                 this.showNotification('✓ Added to care plan', 'success');
+                console.log('✅ Successfully added care pathway:', pathwayText);
             } else {
                 this.showNotification('⚠ Care plan field not found', 'warning');
             }
@@ -712,7 +770,7 @@ class AmbientCDS {
         }
         
         else {
-            console.warn(`Unknown suggestion type: ${type}`);
+            console.warn(`Unknown suggestion type: ${type} or no suggestions available`);
             this.showNotification('⚠ Unknown suggestion type', 'warning');
         }
     }
@@ -750,11 +808,52 @@ class AmbientCDS {
         // Record feedback
         this.recordFeedback(type, index, 'dismissed');
         
-        // Remove the suggestion from display
-        const cards = document.querySelectorAll('.cds-card');
-        if (cards[index]) {
-            cards[index].style.opacity = '0.5';
-            cards[index].style.pointerEvents = 'none';
+        // Find and fade out the specific suggestion card
+        const suggestionCards = document.querySelectorAll('.cds-card');
+        let cardIndex = 0;
+        
+        // Calculate which card corresponds to this suggestion
+        if (type === 'ddx') {
+            cardIndex = index;
+        } else if (type === 'medication') {
+            const ddxCount = this.suggestions?.differential_diagnosis?.length || 0;
+            cardIndex = ddxCount + index;
+        } else if (type === 'pathway') {
+            const ddxCount = this.suggestions?.differential_diagnosis?.length || 0;
+            const medCount = this.suggestions?.medication_recommendations?.length || 0;
+            cardIndex = ddxCount + medCount + index;
+        }
+        
+        if (suggestionCards[cardIndex]) {
+            const card = suggestionCards[cardIndex];
+            card.style.transition = 'all 0.3s ease';
+            card.style.opacity = '0.3';
+            card.style.transform = 'scale(0.95)';
+            card.style.pointerEvents = 'none';
+            
+            // Add dismissed indicator
+            const dismissedIndicator = document.createElement('div');
+            dismissedIndicator.style.cssText = `
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 8px 16px;
+                border-radius: 20px;
+                font-size: 12px;
+                font-weight: 600;
+                z-index: 10;
+            `;
+            dismissedIndicator.textContent = 'Dismissed';
+            
+            card.style.position = 'relative';
+            card.appendChild(dismissedIndicator);
+            
+            console.log(`✅ Dismissed card at index ${cardIndex}`);
+        } else {
+            console.warn(`Card not found at index ${cardIndex}`);
         }
         
         this.showNotification('✓ Suggestion dismissed', 'info');
@@ -834,12 +933,26 @@ class AmbientCDS {
     }
 }
 
-// Initialize ambient CDS only on CDS demo page
+// Initialize ambient CDS
 let ambientCDS;
 document.addEventListener('DOMContentLoaded', () => {
-    // Only initialize on CDS demo page, not on dashboard
+    // Initialize on CDS pages, AI clinical assistant, or when explicitly requested
     const currentPage = window.location.pathname;
-    if (currentPage.includes('cds-demo.html') || currentPage.includes('cds-')) {
+    const shouldInitialize = currentPage.includes('cds-demo.html') || 
+                           currentPage.includes('cds-') || 
+                           currentPage.includes('ai-clinical-assistant') ||
+                           currentPage.includes('debug_diagnosis') ||
+                           currentPage.includes('test_') ||
+                           document.querySelector('[data-enable-cds]') ||
+                           document.body.hasAttribute('data-enable-cds');
+    
+    if (shouldInitialize) {
+        console.log('Initializing AmbientCDS for page:', currentPage);
         ambientCDS = new AmbientCDS();
+        // Ensure it's globally accessible
+        window.ambientCDS = ambientCDS;
+        console.log('✅ AmbientCDS initialized and globally accessible');
+    } else {
+        console.log('AmbientCDS not initialized for page:', currentPage);
     }
 });
