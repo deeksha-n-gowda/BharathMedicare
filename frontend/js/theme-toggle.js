@@ -6,7 +6,7 @@
 class ThemeManager {
     constructor() {
         this.THEME_KEY = 'bharath_medicare_theme';
-        this.currentTheme = this.getStoredTheme() || this.getSystemTheme();
+        this.currentTheme = this.getStoredTheme() || 'light';
         this.init();
     }
 

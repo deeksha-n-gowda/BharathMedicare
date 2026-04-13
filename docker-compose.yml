@@ -1,36 +1,18 @@
 services:
-  # MongoDB Database
-  mongodb:
-    image: mongo:7.0
-    container_name: bharath_mongodb
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password123
-      MONGO_INITDB_DATABASE: bharathmedicare
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-      - ./scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
-    networks:
-      - bharath_network
-
   # Flask Backend
   backend:
     build: ./backend
     container_name: bharath_backend
     restart: unless-stopped
-    environment:
-      MONGO_URI: mongodb://admin:password123@mongodb:27017/bharathmedicare?authSource=admin&tls=false
-      FLASK_ENV: development
-      FLASK_DEBUG: "True"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - ./backend/.env
     ports:
       - "5000:5000"
-    depends_on:
-      - mongodb
     volumes:
       - ./backend:/app
       - /app/venv
@@ -55,7 +37,3 @@ services:
 networks:
   bharath_network:
     driver: bridge
-
-volumes:
-  mongodb_data:
-    driver: local

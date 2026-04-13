@@ -23,9 +23,9 @@ class GeminiAI:
         else:
             try:
                 genai.configure(api_key=self.api_key)
-                # Use Gemini 2.5 Flash for medical queries (better quota limits)
-                self.model = genai.GenerativeModel('gemini-2.5-flash')
-                print("✅ Gemini AI initialized successfully with gemini-2.5-flash")
+                # Use Gemini 1.5 Flash - higher free tier quota (15 RPM vs 5 RPM)
+                self.model = genai.GenerativeModel('gemini-1.5-flash')
+                print("✅ Gemini AI initialized successfully with gemini-1.5-flash")
             except Exception as e:
                 print(f"⚠️ Gemini AI initialization error: {str(e)}")
                 self.model = None

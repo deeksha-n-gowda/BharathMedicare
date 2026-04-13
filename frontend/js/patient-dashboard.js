@@ -1461,12 +1461,6 @@ async function searchDoctors() {
         const doctorId = document.getElementById('searchDoctorId').value.trim();
         const specialization = document.getElementById('searchSpecialization').value;
         
-        if (!doctorId && !specialization) {
-            showError('Please enter a Doctor ID or select a specialization');
-            hideLoading();
-            return;
-        }
-        
         const response = await apiCall(API_ENDPOINTS.SEARCH_DOCTORS, {
             method: 'POST',
             body: JSON.stringify({

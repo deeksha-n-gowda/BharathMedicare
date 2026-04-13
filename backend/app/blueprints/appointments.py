@@ -74,7 +74,7 @@ def search_doctors():
         if doctor_id:
             query['doctor_id'] = doctor_id
         
-        if specialization:
+        if specialization and specialization.lower() not in ('', 'all', 'all specializations'):
             query['specialization'] = specialization
         
         # Find doctors
@@ -636,16 +636,30 @@ def generate_prescription_pdf(prescription_data, patient_data, doctor_data, appo
         
         # Medications Section
         story.append(Paragraph("PRESCRIBED MEDICATIONS", heading_style))
-        med_data = [['#', 'Medication & Dosage Instructions']]
-        
+
+        med_cell_style = ParagraphStyle(
+            'MedCell',
+            parent=styles['Normal'],
+            fontSize=10,
+            leading=14,
+            wordWrap='CJK'
+        )
+        header_cell_style = ParagraphStyle(
+            'MedHeader',
+            parent=styles['Normal'],
+            fontSize=11,
+            leading=14,
+            textColor=colors.white,
+            fontName='Helvetica-Bold'
+        )
+
+        med_data = [[Paragraph('#', header_cell_style), Paragraph('Medication & Dosage Instructions', header_cell_style)]]
+
         for idx, med in enumerate(prescription_data['medications'], 1):
-            # Clean up medication text
-            med_clean = med.strip()
-            # Remove markdown formatting
-            med_clean = med_clean.replace('**', '').replace('*', '')
-            med_data.append([str(idx), med_clean])
-        
-        med_table = Table(med_data, colWidths=[0.4*inch, 5.6*inch])
+            med_clean = med.strip().replace('**', '').replace('*', '')
+            med_data.append([Paragraph(str(idx), med_cell_style), Paragraph(med_clean, med_cell_style)])
+
+        med_table = Table(med_data, colWidths=[0.4*inch, 5.6*inch], repeatRows=1)
         med_table.setStyle(TableStyle([
             # Header row
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#2563eb')),

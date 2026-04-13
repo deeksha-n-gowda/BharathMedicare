@@ -16,6 +16,8 @@ class PhysicianLearningSystem:
     
     def _ensure_collections(self):
         """Ensure required collections exist"""
+        if self.db is None:
+            return
         # Physician preferences collection
         if 'physician_preferences' not in self.db.list_collection_names():
             self.db.create_collection('physician_preferences')
