@@ -3,7 +3,7 @@
 ## Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
 - MongoDB running locally on port `27017`
-- The `env` file present at `BharathMedicare/backend/.env`
+- The `env` file present at `BharathMedicare/.env`
 
 ---
 
