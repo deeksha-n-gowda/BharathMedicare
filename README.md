@@ -20,6 +20,15 @@ A comprehensive, secure, and user-friendly healthcare management platform design
 - [Contributing](#-contributing)
 - [License](#-license)
 
+## Prerequisites
+
+Before running the application, ensure you have the following installed:
+- Git (for repository cloning)
+- Node.js & npm
+- Python (v3.8 or higher)
+- MongoDB
+- Docker & Docker Compose (Optional, for containerized deployment)
+
 ## ✨ Features
 
 ### 🔐 Multi-Factor Authentication
